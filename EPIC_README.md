@@ -1,3 +1,4 @@
+The commands below use the VHAS dataset (folder name `EPIC_V1_V2`).
 
 ## Usage
 ```bash
