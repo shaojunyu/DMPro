@@ -17,8 +17,17 @@ parser.add_argument('--source_platform', type=str, default='HM450',
                     help="platform imputed from, e.g. HM450 or EPIC_V1")
 parser.add_argument('--target_platform', type=str, default='EPIC',
                     help="platform imputed to, e.g. EPIC or EPIC_V2")
+parser.add_argument('--beta', type=float, default=1,
+                    help="NMF loss: 1 = KL (default), 2 = least squares")
+parser.add_argument('--fit_encoding_path', type=str, default=None,
+                    help="transfer: encodings of the source cohort to fit on "
+                         "(default: non-test samples of --encoding_path)")
+parser.add_argument('--fit_data_path', type=str, default=None,
+                    help="transfer: source cohort dir with train/val_samples.txt")
 
 args = parser.parse_args()
+if bool(args.fit_encoding_path) != bool(args.fit_data_path):
+    parser.error("--fit_encoding_path and --fit_data_path must be given together")
 
 if args.seed is not None:
     torch.manual_seed(args.seed)
@@ -29,14 +38,14 @@ if args.seed is not None:
 # encoding_EPIC = pd.read_csv("../tmp/encoded/EPIC_{}_8000.csv".format(chr), index_col=0)
 # Load data
 
-def _find_encoding(prefix):
+def _find_encoding(prefix, path=args.encoding_path):
     # match the encode output regardless of the bin_size in the filename
     hits = sorted(glob.glob(
-        args.encoding_path + "/{}_chr{}_*.csv".format(prefix, args.chr)))
+        path + "/{}_chr{}_*.csv".format(prefix, args.chr)))
     if not hits:
         raise FileNotFoundError(
             "No encoding for {} chr{} in {}".format(
-                prefix, args.chr, args.encoding_path))
+                prefix, args.chr, path))
     return hits[0]
 
 encoding_src = pd.read_csv(_find_encoding(args.source_platform), index_col=0)
@@ -57,6 +66,18 @@ encoding_tgt_test = encoding_tgt.loc[test_samples]
 encoding_src_train = encoding_src.drop(test_samples)
 encoding_tgt_train = encoding_tgt.drop(test_samples)
 
+# transfer: fit on the source cohort's train+val samples only (zero-shot)
+if args.fit_encoding_path:
+    fit_samples = np.concatenate([
+        pd.read_csv(args.fit_data_path + "/{}_samples.txt".format(s),
+                    header=None)[0].values for s in ("train", "val")])
+    encoding_src_train = pd.read_csv(
+        _find_encoding(args.source_platform, args.fit_encoding_path),
+        index_col=0).loc[fit_samples, encoding_src.columns]
+    encoding_tgt_train = pd.read_csv(
+        _find_encoding(args.target_platform, args.fit_encoding_path),
+        index_col=0).loc[fit_samples, encoding_tgt.columns]
+
 # NMF
 # concat the source and target encodings of the non-test samples
 encoding_train = pd.concat(
@@ -66,7 +87,7 @@ encoding_train = torch.from_numpy(encoding_train).float()
 ### first round of NMF
 rank = args.rank
 model = NMF(encoding_train.shape, rank=rank)
-model.fit(encoding_train, tol=1e-10, max_iter=5000, verbose=True)
+model.fit(encoding_train, beta=args.beta, tol=1e-10, max_iter=5000, verbose=True)
 
 W = model.W.detach().numpy()
 H = model.H.detach().numpy()
@@ -89,7 +110,7 @@ model_src2tgt = NMF(W=torch.from_numpy(W1).float(),
                     trainable_W=False)
 
 model_src2tgt.fit(torch.from_numpy(encoding_src_test.to_numpy()),
-                  tol=1e-10, max_iter=5000, verbose=True)
+                  beta=args.beta, tol=1e-10, max_iter=5000, verbose=True)
 
 # reconstruct the target encoding from the source encoding
 encoding_tgt_reconstruct = np.matmul(model_src2tgt.H.detach().numpy(), W2.T)
