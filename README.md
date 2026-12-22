@@ -206,17 +206,17 @@ done
 export chr=20
 
 # test model
-python src/AE.py --mode test --platform EPIC --chr $chr --model_path res/AnkeHuels_405K_EPIC_models --data_prefix tmp/AliciaKSmith_450K_EPIC --bin_size_file src/Alicia_bin_size.csv
+python src/AE.py --mode test --platform EPIC --chr $chr --model_path res/AnkeHuels_405K_EPIC_models --data_prefix tmp/AliciaKSmith_450K_EPIC --bin_size_file src/Anke_bin_size.csv --align_prefix tmp/AnkeHuels_405K_EPIC
 
 python src/AE.py --mode test --platform EPIC --chr $chr --model_path res/AliciaKSmith_450K_EPIC_models --data_prefix tmp/AliciaKSmith_450K_EPIC --bin_size_file src/Alicia_bin_size.csv
 
 
-python src/AE.py --mode encode --platform EPIC --chr $chr --model_path res/AnkeHuels_405K_EPIC_models --data_prefix tmp/AliciaKSmith_450K_EPIC --bin_size_file src/Alicia_bin_size.csv --output_path res/AliciaKSmith_450K_EPIC_encoded_AH
-python src/AE.py --mode encode --platform HM450 --chr $chr --model_path res/AnkeHuels_405K_EPIC_models --data_prefix tmp/AliciaKSmith_450K_EPIC --bin_size_file src/Alicia_bin_size.csv --output_path res/AliciaKSmith_450K_EPIC_encoded_AH
+python src/AE.py --mode encode --platform EPIC --chr $chr --model_path res/AnkeHuels_405K_EPIC_models --data_prefix tmp/AliciaKSmith_450K_EPIC --bin_size_file src/Anke_bin_size.csv --align_prefix tmp/AnkeHuels_405K_EPIC --output_path res/AliciaKSmith_450K_EPIC_encoded_AH
+python src/AE.py --mode encode --platform HM450 --chr $chr --model_path res/AnkeHuels_405K_EPIC_models --data_prefix tmp/AliciaKSmith_450K_EPIC --bin_size_file src/Anke_bin_size.csv --align_prefix tmp/AnkeHuels_405K_EPIC --output_path res/AliciaKSmith_450K_EPIC_encoded_AH
 
-# NMF
-python src/NMF.py --chr $chr --encoding_path res/AliciaKSmith_450K_EPIC_encoded_AH --data_path tmp/AliciaKSmith_450K_EPIC --out_path res/AliciaKSmith_450K_EPIC_NMF_AH
+# NMF: fit on Anke Huels's train+val samples only, apply to Alicia Smith's test samples
+python src/NMF.py --chr $chr --encoding_path res/AliciaKSmith_450K_EPIC_encoded_AH --data_path tmp/AliciaKSmith_450K_EPIC --out_path res/AliciaKSmith_450K_EPIC_NMF_AH --fit_encoding_path res/AnkeHuels_405K_EPIC_encoded --fit_data_path tmp/AnkeHuels_405K_EPIC --beta 2 --seed 0
 
 # decode
-python src/AE.py --mode decode --platform EPIC --chr $chr --model_path res/AnkeHuels_405K_EPIC_models --encoding_file res/AliciaKSmith_450K_EPIC_NMF_AH/chr${chr}_reconstruct.csv --data_prefix tmp/AliciaKSmith_450K_EPIC --bin_size_file src/Alicia_bin_size.csv --decode_file res/AliciaKSmith_450K_EPIC_decoded_AH/chr${chr}_decoded.csv
+python src/AE.py --mode decode --platform EPIC --chr $chr --model_path res/AnkeHuels_405K_EPIC_models --encoding_file res/AliciaKSmith_450K_EPIC_NMF_AH/chr${chr}_reconstruct.csv --data_prefix tmp/AliciaKSmith_450K_EPIC --bin_size_file src/Anke_bin_size.csv --align_prefix tmp/AnkeHuels_405K_EPIC --decode_file res/AliciaKSmith_450K_EPIC_decoded_AH/chr${chr}_decoded.csv
 ```
