@@ -11,9 +11,16 @@ Illumina Infinium MethylationEPIC | EPIC | GPL21145 | 868,564 | Nov 16, 2015 | h
 Illumina Infinium MethylationEPIC version 2 | EPICv2 | GPL33022 | 937,691 | Jan 15, 2023 | https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GPL33022
 
 ## Data
-- 171 samples from Anke Huels (anke.huels@emory.edu) (405K and EPIC)
-- 123 samples from Alicia K. Smith (aksmit3@emory.edu) (450K and EPIC)
-- data are orginized by chromosomes
+The folder names used in the code correspond to the datasets in the manuscript as follows:
+
+| Dataset | Folder name | Source → Target | Paired samples |
+| --- | --- | --- | ---: |
+| EVO | `AnkeHuels_405K_EPIC` | 450K → EPIC | 171 |
+| GTP | `AliciaKSmith_450K_EPIC` | 450K → EPIC | 123 |
+| VHAS | `EPIC_V1_V2` | EPIC v1 → EPIC v2 | 44 |
+
+EVO data were provided by Anke Huels and GTP data by Alicia K. Smith.
+Data are organized by chromosome.
 
 ## Data for training autoencoder
 - https://www.ncbi.nlm.nih.gov/geo/browse/?view=platforms
@@ -36,7 +43,7 @@ conda install pytorch torchvision torchaudio pytorch-cuda=11.8 -c pytorch -c nvi
 ## Usage
 ```bash
 
-## model training, Anke Huels's data
+## model training, EVO
 conda activate dmpro
 for chr in {1..22}; do
     echo $chr
@@ -59,7 +66,7 @@ for chr in {1..22}; do
         --bin_size_file src/Anke_bin_size.csv > tmp/log/AnkeHuels_train_HM450_chr$chr.log 2>&1
 done
 
-## model testing, Anke Huels's data
+## model testing, EVO
 for chr in {1..22}; do
     python src/AE.py \
         --mode test \
@@ -80,7 +87,7 @@ for chr in {1..22}; do
         --bin_size_file src/Anke_bin_size.csv
 done
 
-# model training for Alicia Smith's data
+# model training, GTP
 for chr in {1..22}; do
     echo $chr
     python src/AE.py \
@@ -122,7 +129,7 @@ for chr in {1..22}; do
         --bin_size_file src/Alicia_bin_size.csv
 done
 
-## Encode Alicia Smith's data
+## Encode GTP
 for chr in {1..22}; do
     python src/AE.py \
         --mode encode \
@@ -144,7 +151,7 @@ for chr in {1..22}; do
         --output_path res/AliciaKSmith_450K_EPIC_encoded
 done
 
-## Encode Anke Huels's data
+## Encode EVO
 for chr in {1..22}; do
     python src/AE.py \
         --mode encode \
@@ -202,7 +209,7 @@ done
 
 # transfer learning
 
-# encode Alicia Smith's data using Anke Huels's model
+# encode GTP using the EVO model
 export chr=20
 
 # test model
@@ -214,7 +221,7 @@ python src/AE.py --mode test --platform EPIC --chr $chr --model_path res/AliciaK
 python src/AE.py --mode encode --platform EPIC --chr $chr --model_path res/AnkeHuels_405K_EPIC_models --data_prefix tmp/AliciaKSmith_450K_EPIC --bin_size_file src/Anke_bin_size.csv --align_prefix tmp/AnkeHuels_405K_EPIC --output_path res/AliciaKSmith_450K_EPIC_encoded_AH
 python src/AE.py --mode encode --platform HM450 --chr $chr --model_path res/AnkeHuels_405K_EPIC_models --data_prefix tmp/AliciaKSmith_450K_EPIC --bin_size_file src/Anke_bin_size.csv --align_prefix tmp/AnkeHuels_405K_EPIC --output_path res/AliciaKSmith_450K_EPIC_encoded_AH
 
-# NMF: fit on Anke Huels's train+val samples only, apply to Alicia Smith's test samples
+# NMF: fit on EVO train+val samples only, apply to GTP test samples
 python src/NMF.py --chr $chr --encoding_path res/AliciaKSmith_450K_EPIC_encoded_AH --data_path tmp/AliciaKSmith_450K_EPIC --out_path res/AliciaKSmith_450K_EPIC_NMF_AH --fit_encoding_path res/AnkeHuels_405K_EPIC_encoded --fit_data_path tmp/AnkeHuels_405K_EPIC --beta 2 --seed 0
 
 # decode
